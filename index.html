@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 6 Quiz — Amateur Radio</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #151820;
+    --surface2: #1c2030;
+    --border: #2a3050;
+    --accent: #00e5ff;
+    --accent2: #ff4d6d;
+    --correct: #00e676;
+    --wrong: #ff4d6d;
+    --text: #e8eaf0;
+    --muted: #7a8299;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    padding: 40px 20px 80px;
+  }
+
+  /* Subtle grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 780px;
+    margin: 0 auto;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .tag {
+    display: inline-block;
+    background: rgba(0,229,255,0.1);
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    border: 1px solid rgba(0,229,255,0.3);
+    border-radius: 4px;
+    margin-bottom: 16px;
+  }
+
+  h1 {
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1.1;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    margin-top: 10px;
+  }
+
+  /* Progress bar */
+  .progress-wrap {
+    background: var(--surface2);
+    border-radius: 99px;
+    height: 6px;
+    margin-bottom: 40px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #7b2fff);
+    border-radius: 99px;
+    transition: width 0.5s ease;
+    width: 0%;
+  }
+
+  .progress-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+    margin-bottom: 8px;
+  }
+
+  /* Question card */
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 32px;
+    margin-bottom: 20px;
+    transition: border-color 0.3s;
+    animation: fadeIn 0.4s ease both;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .question-card:nth-child(2) { animation-delay: 0.05s; }
+  .question-card:nth-child(3) { animation-delay: 0.10s; }
+  .question-card:nth-child(4) { animation-delay: 0.15s; }
+  .question-card:nth-child(5) { animation-delay: 0.20s; }
+
+  .question-card.correct { border-color: var(--correct); }
+  .question-card.wrong   { border-color: var(--wrong); }
+
+  .q-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .q-num {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: rgba(0,229,255,0.1);
+    border: 1px solid rgba(0,229,255,0.3);
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .q-text {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.5;
+    padding-top: 5px;
+  }
+
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+  }
+
+  .option:hover:not(.disabled) {
+    border-color: var(--accent);
+    background: rgba(0,229,255,0.06);
+  }
+
+  .option-letter {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .option-text {
+    font-size: 14px;
+    line-height: 1.5;
+    padding-top: 3px;
+  }
+
+  /* States after answer */
+  .option.selected {
+    border-color: var(--accent);
+    background: rgba(0,229,255,0.08);
+  }
+  .option.selected .option-letter {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+  }
+
+  .option.show-correct {
+    border-color: var(--correct) !important;
+    background: rgba(0,230,118,0.08) !important;
+  }
+  .option.show-correct .option-letter {
+    background: var(--correct) !important;
+    border-color: var(--correct) !important;
+    color: #000 !important;
+  }
+
+  .option.show-wrong {
+    border-color: var(--wrong) !important;
+    background: rgba(255,77,109,0.08) !important;
+  }
+  .option.show-wrong .option-letter {
+    background: var(--wrong) !important;
+    border-color: var(--wrong) !important;
+    color: #fff !important;
+  }
+
+  .option.disabled { cursor: default; }
+
+  /* Feedback badge */
+  .feedback {
+    display: none;
+    margin-top: 14px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+  .feedback.correct {
+    display: block;
+    background: rgba(0,230,118,0.12);
+    border: 1px solid var(--correct);
+    color: var(--correct);
+  }
+  .feedback.wrong {
+    display: block;
+    background: rgba(255,77,109,0.12);
+    border: 1px solid var(--wrong);
+    color: var(--wrong);
+  }
+
+  /* Submit + Results */
+  .submit-wrap {
+    text-align: center;
+    margin-top: 40px;
+  }
+
+  .btn-submit {
+    background: var(--accent);
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: 1px;
+    border: none;
+    padding: 16px 56px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-submit:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(0,229,255,0.3);
+  }
+
+  .btn-submit:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .result-panel {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 36px;
+    text-align: center;
+    margin-top: 32px;
+    animation: fadeIn 0.5s ease both;
+  }
+
+  .result-panel.show { display: block; }
+
+  .score-ring {
+    width: 120px;
+    height: 120px;
+    margin: 0 auto 20px;
+    position: relative;
+  }
+
+  .score-ring svg { transform: rotate(-90deg); }
+
+  .score-ring circle {
+    fill: none;
+    stroke-width: 8;
+    stroke-linecap: round;
+  }
+
+  .ring-bg  { stroke: var(--surface2); }
+  .ring-val { stroke: var(--accent); transition: stroke-dashoffset 1s ease; }
+
+  .score-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .score-big {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    line-height: 1;
+  }
+
+  .score-label {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    margin-top: 4px;
+  }
+
+  .result-msg {
+    font-size: 22px;
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+
+  .result-sub {
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    margin-bottom: 24px;
+  }
+
+  .btn-retry {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 12px 36px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-retry:hover {
+    background: rgba(0,229,255,0.1);
+    transform: translateY(-1px);
+  }
+
+  @media (max-width: 520px) {
+    .question-card { padding: 20px 18px; }
+    .q-text { font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="tag">Amateur Radio</div>
+    <h1>Chapter <span>6</span> Quiz</h1>
+    <p class="subtitle">22 Questions · Multiple Choice</p>
+  </header>
+
+  <div class="progress-label" id="progressLabel">0 / 22 answered</div>
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+
+  <form id="quizForm"></form>
+
+  <div class="submit-wrap">
+    <button class="btn-submit" id="submitBtn" type="button" onclick="submitQuiz()">Submit Quiz</button>
+  </div>
+
+  <div class="result-panel" id="resultPanel">
+    <div class="score-ring">
+      <svg viewBox="0 0 120 120" width="120" height="120">
+        <circle class="ring-bg" cx="60" cy="60" r="52" />
+        <circle class="ring-val" id="ringVal" cx="60" cy="60" r="52"
+          stroke-dasharray="326.7"
+          stroke-dashoffset="326.7" />
+      </svg>
+      <div class="score-text">
+        <div class="score-big" id="scoreBig">0</div>
+        <div class="score-label">/ 22</div>
+      </div>
+    </div>
+    <div class="result-msg" id="resultMsg"></div>
+    <div class="result-sub" id="resultSub"></div>
+    <button class="btn-retry" onclick="retryQuiz()">Try Again</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "Which of the following protocols enables an amateur station to transmit through a repeater without using a radio to initiate the transmission?",
+    options: ["IRLP","D-STAR","DMR","EchoLink"],
+    answer: 3
+  },
+  {
+    q: "What does a DMR \"code plug\" contain?",
+    options: ["Your call sign in CW for automatic identification","Access information for repeaters and talkgroups","The codec for digitizing audio","The DMR software version"],
+    answer: 1
+  },
+  {
+    q: "What is the purpose of the color code used on DMR repeater systems?",
+    options: ["Must match the repeater color code for access","Defines the frequency pair to use","Identifies the codec used","Defines the minimum signal level required for access"],
+    answer: 0
+  },
+  {
+    q: "What is Voice Over Internet Protocol (VoIP)?",
+    options: ["A set of rules specifying how to identify your station when linked over the internet to another station","A technique employed to \"spot\" DX stations via the internet","A technique for measuring the modulation quality of a transmitter using remote sites monitored via the internet","A method of delivering voice communications over the internet using digital techniques"],
+    answer: 3
+  },
+  {
+    q: "Which of the following is a characteristic of good traffic handling?",
+    options: ["Passing messages exactly as received","Making decisions as to whether messages are worthy of relay or delivery","Ensuring that any newsworthy messages are relayed to the news media","All these choices are correct"],
+    answer: 0
+  },
+  {
+    q: "What is the Radio Amateur Civil Emergency Service (RACES)?",
+    options: ["A radio service using amateur frequencies for emergency management or civil defense communications","A radio service using amateur stations for emergency management or civil defense communications","An emergency service using amateur operators certified by a civil defense organization as being enrolled in that organization","All these choices are correct"],
+    answer: 3
+  },
+  {
+    q: "What is a LEO satellite?",
+    options: ["A sun synchronous satellite","A highly elliptical orbit satellite","A satellite in low energy operation mode","A satellite in low earth orbit"],
+    answer: 3
+  },
+  {
+    q: "What mode of transmission is commonly used by amateur radio satellites?",
+    options: ["SSB","FM","CW/data","All these choices are correct"],
+    answer: 3
+  },
+  {
+    q: "What telemetry information is typically transmitted by satellite beacons?",
+    options: ["The signal strength of received signals","Time of day accurate to plus or minus 1/10 second","Health and status of the satellite","All these choices are correct"],
+    answer: 2
+  },
+  {
+    q: "Which of the following are provided by satellite tracking programs?",
+    options: ["Maps showing the real-time position of the satellite track over Earth","The time, azimuth, and elevation of the start, maximum altitude, and end of a pass","The apparent frequency of the satellite transmission, including effects of Doppler shift","All these choices are correct"],
+    answer: 3
+  },
+  {
+    q: "What is a band plan, beyond the privileges established by the FCC?",
+    options: ["A voluntary guideline for using different modes or activities within an amateur band","A list of operating schedules","A list of available net frequencies","A plan devised by a club to indicate frequency band usage"],
+    answer: 0
+  },
+  {
+    q: "Which of the following indicates that a station is listening on a repeater and looking for a contact?",
+    options: ["\"CQ CQ\" followed by the repeater's call sign","The station's call sign followed by the word \"monitoring\"","The repeater call sign followed by the station's call sign","\"QSY\" followed by your call sign"],
+    answer: 1
+  },
+  {
+    q: "What type of transmission is indicated by the term \"NTSC\"?",
+    options: ["A Normal Transmission mode in Static Circuit","A special mode for satellite uplink","An analog fast-scan color TV signal","A frame compression scheme for TV signals"],
+    answer: 2
+  },
+  {
+    q: "What is a common repeater frequency offset in the 2 meter band?",
+    options: ["Plus or minus 5 MHz","Plus or minus 600 kHz","Plus or minus 500 kHz","Plus or minus 1 MHz"],
+    answer: 1
+  },
+  {
+    q: "What is meant by \"repeater offset\"?",
+    options: ["The difference between a repeater's transmit and receive frequencies","The repeater has a time delay to prevent interference","The repeater station identification is done on a separate frequency","The number of simultaneous transmit frequencies used by a repeater"],
+    answer: 0
+  },
+  {
+    q: "What type of signaling uses pairs of audio tones?",
+    options: ["DTMF","CTCSS","GPRS","D-STAR"],
+    answer: 0
+  },
+  {
+    q: "How is over the air access to IRLP nodes accomplished?",
+    options: ["By obtaining a password that is sent via voice to the node","By using DTMF signals","By entering the proper internet password","By using CTCSS tone codes"],
+    answer: 1
+  },
+  {
+    q: "What is required before using the EchoLink system?",
+    options: ["Complete the required EchoLink training","Purchase a license to use the EchoLink software","Register your call sign and provide proof of license","All these choices are correct"],
+    answer: 2
+  },
+  {
+    q: "What is meant by the statement that a satellite is operating in U/V mode?",
+    options: ["The satellite uplink is in the 15 meter band and the downlink is in the 10 meter band","The satellite uplink is in the 70 centimeter band and the downlink is in the 2 meter band","The satellite operates using ultraviolet frequencies","The satellite frequencies are usually variable"],
+    answer: 1
+  },
+  {
+    q: "Which of the following is a way to determine whether your satellite uplink power is neither too low nor too high?",
+    options: ["Check your signal strength report in the telemetry data","Listen for distortion on your downlink signal","Your signal strength on the downlink should be about the same as the beacon","All these choices are correct"],
+    answer: 2
+  },
+  {
+    q: "What causes spin fading of satellite signals?",
+    options: ["Circular polarized noise interference radiated from the sun","Rotation of the satellite and its antennas","Doppler shift of the received signal","Interfering signals within the satellite uplink band"],
+    answer: 1
+  },
+  {
+    q: "Which amateurs may contact the International Space Station (ISS) on VHF bands?",
+    options: ["Any amateur holding a General class or higher license","Any amateur holding a Technician class or higher license","Any amateur holding a General class or higher license who has applied for and received approval from NASA","Any amateur holding a Technician class or higher license who has applied for and received approval from NASA"],
+    answer: 1
+  }
+];
+
+const letters = ['A','B','C','D'];
+let userAnswers = new Array(questions.length).fill(null);
+let submitted = false;
+
+function buildQuiz() {
+  const form = document.getElementById('quizForm');
+  form.innerHTML = '';
+  userAnswers = new Array(questions.length).fill(null);
+
+  questions.forEach((q, qi) => {
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    card.id = `card-${qi}`;
+    card.style.animationDelay = `${qi * 0.04}s`;
+
+    const header = document.createElement('div');
+    header.className = 'q-header';
+
+    const num = document.createElement('div');
+    num.className = 'q-num';
+    num.textContent = qi + 1;
+
+    const text = document.createElement('div');
+    text.className = 'q-text';
+    text.textContent = q.q;
+
+    header.appendChild(num);
+    header.appendChild(text);
+
+    const opts = document.createElement('div');
+    opts.className = 'options';
+
+    q.options.forEach((opt, oi) => {
+      const div = document.createElement('div');
+      div.className = 'option';
+      div.id = `opt-${qi}-${oi}`;
+      div.onclick = () => selectOption(qi, oi);
+
+      const letter = document.createElement('div');
+      letter.className = 'option-letter';
+      letter.textContent = letters[oi];
+
+      const optText = document.createElement('div');
+      optText.className = 'option-text';
+      optText.textContent = opt;
+
+      div.appendChild(letter);
+      div.appendChild(optText);
+      opts.appendChild(div);
+    });
+
+    const feedback = document.createElement('div');
+    feedback.className = 'feedback';
+    feedback.id = `feedback-${qi}`;
+
+    card.appendChild(header);
+    card.appendChild(opts);
+    card.appendChild(feedback);
+    form.appendChild(card);
+  });
+
+  updateProgress();
+}
+
+function selectOption(qi, oi) {
+  if (submitted) return;
+  userAnswers[qi] = oi;
+
+  // Clear previous selection for this question
+  for (let i = 0; i < questions[qi].options.length; i++) {
+    document.getElementById(`opt-${qi}-${i}`).classList.remove('selected');
+  }
+  document.getElementById(`opt-${qi}-${oi}`).classList.add('selected');
+  updateProgress();
+}
+
+function updateProgress() {
+  const answered = userAnswers.filter(a => a !== null).length;
+  const pct = (answered / questions.length) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `${answered} / ${questions.length} answered`;
+}
+
+function submitQuiz() {
+  const answered = userAnswers.filter(a => a !== null).length;
+  if (answered < questions.length) {
+    const unanswered = userAnswers.map((a,i) => a === null ? i+1 : null).filter(Boolean);
+    if (!confirm(`You have ${questions.length - answered} unanswered question(s): #${unanswered.slice(0,5).join(', ')}${unanswered.length > 5 ? '...' : ''}.\n\nSubmit anyway?`)) return;
+  }
+
+  submitted = true;
+  document.getElementById('submitBtn').disabled = true;
+
+  let score = 0;
+
+  questions.forEach((q, qi) => {
+    const card = document.getElementById(`card-${qi}`);
+    const correctIdx = q.answer;
+    const userIdx = userAnswers[qi];
+    const feedback = document.getElementById(`feedback-${qi}`);
+
+    // Disable all options
+    for (let i = 0; i < q.options.length; i++) {
+      const opt = document.getElementById(`opt-${qi}-${i}`);
+      opt.classList.add('disabled');
+      opt.classList.remove('selected');
+    }
+
+    // Show correct answer
+    document.getElementById(`opt-${qi}-${correctIdx}`).classList.add('show-correct');
+
+    if (userIdx !== null && userIdx !== correctIdx) {
+      document.getElementById(`opt-${qi}-${userIdx}`).classList.add('show-wrong');
+    }
+
+    if (userIdx === correctIdx) {
+      score++;
+      card.classList.add('correct');
+      feedback.className = 'feedback correct';
+      feedback.textContent = '✓ Correct!';
+    } else if (userIdx === null) {
+      feedback.className = 'feedback wrong';
+      feedback.textContent = `✗ Not answered — Correct: ${letters[correctIdx]}`;
+    } else {
+      card.classList.add('wrong');
+      feedback.className = 'feedback wrong';
+      feedback.textContent = `✗ Wrong — Correct answer: ${letters[correctIdx]}`;
+    }
+  });
+
+  showResult(score);
+}
+
+function showResult(score) {
+  const panel = document.getElementById('resultPanel');
+  panel.classList.add('show');
+
+  document.getElementById('scoreBig').textContent = score;
+
+  const pct = score / questions.length;
+  const circumference = 326.7;
+  const offset = circumference - (pct * circumference);
+  document.getElementById('ringVal').style.strokeDashoffset = offset;
+
+  let msg, sub;
+  if (pct === 1)       { msg = "🎉 Perfect Score!"; sub = "Outstanding — you nailed every question."; }
+  else if (pct >= 0.8) { msg = "🏆 Excellent Work!"; sub = "Great mastery of Chapter 6 material."; }
+  else if (pct >= 0.6) { msg = "👍 Good Effort"; sub = "Review the marked questions to strengthen your knowledge."; }
+  else if (pct >= 0.4) { msg = "📚 Keep Studying"; sub = "Revisit Chapter 6 and try again."; }
+  else                 { msg = "💪 Don't Give Up"; sub = "Read through the chapter carefully and try again."; }
+
+  document.getElementById('resultMsg').textContent = msg;
+  document.getElementById('resultSub').textContent = `You scored ${score} out of ${questions.length}. ${sub}`;
+
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function retryQuiz() {
+  submitted = false;
+  document.getElementById('submitBtn').disabled = false;
+  document.getElementById('resultPanel').classList.remove('show');
+  buildQuiz();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+buildQuiz();
+</script>
+</body>
+</html>
